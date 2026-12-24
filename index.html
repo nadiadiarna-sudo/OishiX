@@ -1,0 +1,1650 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="theme-color" content="#05070a" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="apple-touch-icon.png" />
+  <title>OishiX GPS • Telemetry 201-1000 ม. (0-300 km/h)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Orbitron:wght@600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --accent: #38bdf8;
+      --accent-dim: rgba(56, 189, 248, 0.18);
+      --accent-glow: rgba(56, 189, 248, 0.45);
+      --accent-fill: rgba(56, 189, 248, 0.25);
+      --danger: #ef4444;
+      --ok: #22c55e;
+      --warn: #facc15;
+      --bg: #05070a;
+      --surface: #0e1218;
+      --surface-2: #151b24;
+      --border: rgba(255, 255, 255, 0.11);
+      --text: #f1f5f9;
+      --muted: #8b96a5;
+    }
+
+    body[data-theme="red"] {
+      --accent: #f87171;
+      --accent-dim: rgba(248, 113, 113, 0.18);
+      --accent-glow: rgba(248, 113, 113, 0.45);
+      --accent-fill: rgba(248, 113, 113, 0.25);
+    }
+
+    body[data-theme="volt"] {
+      --accent: #4ade80;
+      --accent-dim: rgba(74, 222, 128, 0.18);
+      --accent-glow: rgba(74, 222, 128, 0.45);
+      --accent-fill: rgba(74, 222, 128, 0.25);
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+    }
+
+    html, body {
+      min-height: 100%;
+      background:
+        radial-gradient(ellipse 90% 35% at 50% -6%, var(--accent-glow), transparent 65%),
+        radial-gradient(ellipse at 50% -10%, #151c28 0%, var(--bg) 55%);
+      color: var(--text);
+      font-family: 'Chakra Petch', sans-serif;
+      user-select: none;
+      overscroll-behavior: none;
+    }
+
+    .app {
+      min-height: 100dvh;
+      max-width: 480px;
+      margin: 0 auto;
+      padding: max(10px, env(safe-area-inset-top)) 12px max(16px, env(safe-area-inset-bottom));
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .brand { display: flex; align-items: center; gap: 8px; min-width: 0; }
+    .brand-logo {
+      height: 28px;
+      width: auto;
+      object-fit: contain;
+      border-radius: 5px;
+      filter: drop-shadow(0 0 7px var(--accent-glow));
+    }
+    .brand-svg { height: 26px; width: auto; display: none; filter: drop-shadow(0 0 7px var(--accent-glow)); }
+
+    .gps-pill {
+      font-size: 10px; font-weight: 700; padding: 3px 8px; border-radius: 999px;
+      border: 1px solid var(--border); color: var(--muted); background: var(--surface);
+      letter-spacing: 0.3px; flex-shrink: 0;
+    }
+    .gps-pill.lock { color: var(--ok); border-color: rgba(34, 197, 94, 0.55); background: rgba(34, 197, 94, 0.14); }
+    .gps-pill.warn { color: var(--warn); border-color: rgba(250, 204, 21, 0.6); background: rgba(250, 204, 21, 0.15); }
+
+    .top-actions { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; justify-content: flex-end; }
+    .theme-dot { width: 20px; height: 20px; border-radius: 50%; border: 2px solid transparent; cursor: pointer; background: #38bdf8; transition: transform 0.15s; }
+    .theme-dot[data-set="red"] { background: #ef4444; }
+    .theme-dot[data-set="volt"] { background: #22c55e; }
+    .theme-dot.active { border-color: #fff; transform: scale(1.12); }
+
+    .mini-btn, .mini-input {
+      font-family: 'Chakra Petch', sans-serif; font-size: 11px; font-weight: 600;
+      padding: 5px 8px; min-height: 30px; border-radius: 7px; border: 1px solid var(--border);
+      background: var(--surface); color: var(--muted); cursor: pointer;
+    }
+    .mini-btn.active { color: var(--text); border-color: var(--accent); background: var(--accent-dim); }
+    .mini-btn.danger-btn { color: #fca5a5; border-color: rgba(239, 68, 68, 0.35); background: rgba(127, 29, 29, 0.2); }
+    select.mini-btn { color: var(--text); padding-right: 4px; }
+    .mini-input { width: 64px; color: var(--text); text-align: center; font-variant-numeric: tabular-nums; cursor: text; user-select: text; }
+    .spec-input { width: 100%; text-align: left; padding: 7px 10px; font-size: 12px; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; color: var(--text); }
+
+    .hud-collapsible { display: flex; flex-direction: column; gap: 7px; }
+    body.hud-mode .hud-collapsible { display: none; }
+
+    .tune-bar { display: grid; grid-template-columns: 1fr; gap: 6px; }
+    .tune-box {
+      background: linear-gradient(180deg, rgba(255,255,255,0.03), transparent), var(--surface);
+      border: 1px solid var(--border); border-radius: 8px; padding: 6px 10px;
+      display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 11px; color: var(--muted);
+    }
+    .tune-controls { display: flex; align-items: center; gap: 5px; }
+
+    .dial-wrap {
+      position: relative; width: min(308px, 82vw); height: min(308px, 82vw);
+      margin: 2px auto 0; display: grid; place-items: center; border-radius: 50%; transition: box-shadow 0.18s ease;
+    }
+    .dial-wrap.shift-warn { box-shadow: 0 0 0 2px rgba(239, 68, 68, 0.8), 0 0 28px rgba(239, 68, 68, 0.3); }
+    canvas#gauge { width: 100%; height: 100%; display: block; }
+
+    .dial-center { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; pointer-events: none; padding-top: 8px; }
+    .speed-num { font-family: 'Orbitron', sans-serif; font-size: clamp(44px, 12.2vw, 58px); font-weight: 800; line-height: 0.94; font-variant-numeric: tabular-nums; text-shadow: 0 0 18px var(--accent-glow); }
+    .speed-unit { font-size: 11px; letter-spacing: 1.8px; color: var(--muted); margin-top: 3px; }
+    .dial-badges { margin-top: 8px; display: flex; gap: 6px; }
+    .badge-chip { padding: 3px 8px; border-radius: 6px; background: rgba(0, 0, 0, 0.65); border: 1px solid var(--border); font-size: 10px; color: var(--muted); font-variant-numeric: tabular-nums; }
+    .badge-chip strong { font-family: 'Orbitron', sans-serif; color: var(--accent); margin-left: 3px; }
+
+    .splits-card, .log-card, .chart-card {
+      background: linear-gradient(180deg, rgba(255,255,255,0.025), transparent), var(--surface);
+      border: 1px solid var(--border); border-radius: 10px; padding: 9px 10px;
+    }
+    .card-head { display: flex; align-items: center; justify-content: space-between; font-size: 11px; color: var(--muted); margin-bottom: 7px; gap: 8px; }
+    .card-head strong { font-family: 'Orbitron', sans-serif; color: var(--accent); font-variant-numeric: tabular-nums; }
+
+    canvas#speedDistChart { width: 100%; height: 158px; display: block; background: var(--surface-2); border: 1px solid rgba(255, 255, 255, 0.06); border-radius: 8px; }
+
+    .splits-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; }
+    .split-box { background: var(--surface-2); border: 1px solid rgba(255, 255, 255, 0.06); border-radius: 8px; padding: 7px 9px; display: flex; flex-direction: column; gap: 2px; }
+    .split-box.hit { border-color: rgba(34, 197, 94, 0.6); box-shadow: 0 0 12px rgba(34, 197, 94, 0.12); }
+    .split-top { display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); }
+    .split-top .dist { font-weight: 700; color: var(--text); }
+    .split-time { font-family: 'Orbitron', sans-serif; font-size: 15px; font-weight: 700; color: var(--accent); font-variant-numeric: tabular-nums; }
+    .split-box.hit .split-time { color: var(--ok); }
+    .split-sub { display: flex; justify-content: space-between; font-size: 10px; color: var(--muted); font-variant-numeric: tabular-nums; }
+    .delta-fast { color: var(--ok); }
+    .delta-slow { color: #f87171; }
+
+    .grid-5 { display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; }
+    .cell { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 7px 3px; text-align: center; }
+    .k { font-size: 10px; color: var(--muted); }
+    .v { font-family: 'Orbitron', sans-serif; font-size: 11px; font-weight: 700; margin-top: 2px; font-variant-numeric: tabular-nums; }
+    .v.acc-good { color: var(--ok); }
+    .v.acc-mid { color: var(--warn); }
+    .v.acc-bad { color: var(--danger); }
+
+    .ctrl-row { display: grid; grid-template-columns: 1.35fr 1fr 0.85fr; gap: 7px; }
+    .btn {
+      font-family: 'Chakra Petch', sans-serif; font-size: 14px; font-weight: 700;
+      padding: 12px 10px; min-height: 46px; border-radius: 9px; border: 1px solid transparent;
+      cursor: pointer; color: #fff; transition: opacity 0.15s, transform 0.1s;
+    }
+    .btn:active { transform: scale(0.97); }
+    .btn:disabled { opacity: 0.35; cursor: not-allowed; }
+    #btnStart { background: linear-gradient(180deg, #0ea5e9, #0284c7); }
+    #btnStop { background: linear-gradient(180deg, #ef4444, #b91c1c); }
+    #btnReset { background: var(--surface-2); border-color: var(--border); color: var(--text); }
+
+    .delta-banner { margin-bottom: 6px; padding: 6px 8px; border-radius: 7px; background: var(--accent-dim); border: 1px solid var(--border); font-size: 11px; color: var(--text); display: none; }
+    .delta-banner.show { display: block; }
+
+    .log-list { display: flex; flex-direction: column; gap: 5px; max-height: 240px; overflow-y: auto; font-size: 11px; font-variant-numeric: tabular-nums; -webkit-overflow-scrolling: touch; }
+    .log-row { background: var(--surface-2); border: 1px solid rgba(255, 255, 255, 0.06); border-radius: 7px; padding: 6px 8px; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .log-actions { display: flex; gap: 4px; flex-shrink: 0; }
+    .log-meta { color: var(--muted); font-size: 10px; }
+
+    .foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 11px; color: var(--muted); padding-top: 2px; }
+    .foot-actions { display: flex; gap: 6px; flex-shrink: 0; flex-wrap: wrap; align-items: center; }
+    .status-msg { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(2, 6, 12, 0.84);
+      backdrop-filter: blur(6px); display: none; align-items: center; justify-content: center;
+      padding: 14px; z-index: 50;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-card {
+      width: 100%; max-width: 420px; max-height: 92dvh; overflow-y: auto;
+      background: var(--surface); border: 1px solid var(--border); border-radius: 14px;
+      padding: 12px; display: flex; flex-direction: column; gap: 10px;
+    }
+    .modal-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 13px; font-weight: 700; }
+    canvas#shareCardCanvas {
+      width: 100%; aspect-ratio: 4 / 5; display: block; border-radius: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.14); background: #070b11;
+    }
+    .modal-actions { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+    .modal-actions .btn { min-height: 40px; padding: 9px 8px; font-size: 12px; }
+    .btn-accent { background: linear-gradient(180deg, #0ea5e9, #0284c7); }
+    .btn-ghost { background: var(--surface-2); border-color: var(--border); color: var(--text); }
+
+    @media (max-width: 375px) {
+      .grid-5 { grid-template-columns: repeat(3, 1fr); }
+    }
+    .big { position: fixed; inset: 0; z-index: 40; background: #000; display: none; flex-direction: column; align-items: stretch; justify-content: space-between; gap: 1vh;
+      padding: max(10px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left)); border: 6px solid #000; text-align: center; }
+    .big.open { display: flex; }
+    .big.armed { border-color: var(--ok); }
+    .big.running { border-color: var(--accent); }
+    .big.redline { background: #450a0a; }
+    .big-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .big-top .mini-btn { min-height: 44px; padding: 8px 18px; font-size: 14px; }
+    #bigGps { font-size: 14px; color: var(--muted); }
+    #bigState { font-size: clamp(22px, 7vmin, 48px); font-weight: 700; }
+    .big.armed #bigState { color: var(--ok); }
+    #bigSpeed { font-family: 'Orbitron', sans-serif; font-weight: 800; font-size: min(42vw, 34vh); line-height: 1; font-variant-numeric: tabular-nums; }
+    #bigTime { font-family: 'Orbitron', sans-serif; font-weight: 700; font-size: min(14vw, 11vh); color: var(--accent); font-variant-numeric: tabular-nums; }
+    #bigSplits { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; }
+    #bigSplits div { background: var(--surface); border-radius: 8px; padding: 1vh 4px; font-size: 13px; color: var(--muted); }
+    #bigSplits b { display: block; font-family: 'Orbitron', sans-serif; font-size: min(7vw, 5vh); color: var(--text); }
+    @media (orientation: landscape) { #bigSpeed { font-size: min(30vw, 32vh); } .big .speed-unit { display: none; } #bigSplits { grid-template-columns: repeat(5, 1fr); } #bigTime { font-size: 10vh; } }
+    /* ===== racing skin ===== */
+    body { background-image: repeating-linear-gradient(45deg, rgba(255,255,255,0.018) 0 2px, transparent 2px 6px), repeating-linear-gradient(-45deg, rgba(255,255,255,0.018) 0 2px, transparent 2px 6px), radial-gradient(ellipse 90% 30% at 50% 0, var(--accent-dim), transparent 70%); }
+    .topbar { border-bottom: 0; position: relative; }
+    .topbar::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: linear-gradient(90deg, transparent, var(--accent), transparent); }
+    .splits-card, .log-card, .chart-card, .tune-box, .cell { background: linear-gradient(165deg, #171e29, #0b0f15 70%); border-radius: 12px; box-shadow: inset 0 1px 0 rgba(255,255,255,0.07), 0 6px 16px rgba(0,0,0,0.35); }
+    .card-head > span:first-child { border-left: 3px solid var(--accent); padding-left: 7px; color: var(--text); font-weight: 700; }
+    .split-box { position: relative; overflow: hidden; }
+    .split-box::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background: var(--accent); opacity: 0.45; }
+    .split-box.hit { background: linear-gradient(135deg, rgba(34,197,94,0.16), var(--surface-2) 65%); }
+    .split-box.hit::before { background: var(--ok); opacity: 1; }
+    .split-time { font-size: 20px; letter-spacing: 0.5px; }
+    .btn { box-shadow: inset 0 1px 0 rgba(255,255,255,0.22), 0 4px 12px rgba(0,0,0,0.4); letter-spacing: 0.4px; }
+    #btnStart { background: linear-gradient(180deg, var(--accent), color-mix(in srgb, var(--accent) 55%, #000)); text-shadow: 0 1px 3px rgba(0,0,0,0.6); }
+    .dial-wrap { filter: drop-shadow(0 0 18px var(--accent-dim)); }
+    .speed-num { font-style: italic; }
+    .status-msg { white-space: normal; }
+    .brand-logo { height: 36px; border-radius: 0; }
+    .splash { position: fixed; inset: 0; z-index: 100; background: #000; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px; transition: opacity 0.45s ease; }
+    .splash.done { opacity: 0; pointer-events: none; }
+    .splash img { width: min(84vw, 400px); height: auto; animation: splashIn 0.8s cubic-bezier(.2,.8,.2,1) both; }
+    .splash-bar { width: min(60vw, 260px); height: 4px; border-radius: 4px; background: #18202c; overflow: hidden; }
+    .splash-bar i { display: block; height: 100%; width: 100%; background: linear-gradient(90deg, #1e3a8a, #38bdf8); transform-origin: left; animation: splashFill 1.8s ease-in-out both; }
+    .splash small { font-size: 11px; letter-spacing: 3px; color: var(--muted); }
+    @keyframes splashIn { from { opacity: 0; transform: translateX(-40px) skewX(-8deg); } to { opacity: 1; transform: none; } }
+    @keyframes splashFill { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+    @media (prefers-reduced-motion: reduce) { .splash img, .splash-bar i { animation: none; } }
+    /* ===== layout ===== */
+    .app { gap: 10px; }
+    .topbar .top-actions { flex-wrap: nowrap; }
+    .status-line { text-align: center; font-size: 12px; color: var(--muted); min-height: 18px; }
+    .settings { display: block; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); }
+    .settings summary { padding: 12px; font-size: 13px; font-weight: 700; cursor: pointer; }
+    .set-body { display: flex; flex-direction: column; gap: 8px; padding: 0 10px 10px; }
+    .set-group { display: flex; flex-direction: column; gap: 8px; }
+    .foot { justify-content: space-between; }
+    .brake-line { margin-top: 7px; font-size: 12px; color: var(--muted); }
+    .cmp { width: 100%; border-collapse: collapse; margin-top: 4px; font-variant-numeric: tabular-nums; }
+    .cmp th, .cmp td { text-align: right; padding: 2px 4px; }
+    .cmp td:first-child { text-align: left; color: var(--muted); }
+    .notice { position: fixed; inset: 0; z-index: 60; background: rgba(0,0,0,0.92); display: none; align-items: center; justify-content: center; padding: 16px; }
+    .notice.open { display: flex; }
+    .notice .modal-card { font-size: 14px; line-height: 1.6; }
+    .notice ul { padding-left: 18px; }
+    .app-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+      #btnBig, #btnHud, #btnSound { white-space: nowrap; }
+    @media (max-width: 430px) {
+      #headLogo, #headLogo > * { max-width: 92px; }
+      #gpsPill, #btnBig, #btnHud, #btnSound { font-size: 10px; padding-left: 6px; padding-right: 6px; white-space: nowrap; }
+    }
+    @media (max-width: 340px) {
+      #headLogo, #headLogo > * { max-width: 66px; }
+      #gpsPill { max-width: 82px; overflow: hidden; text-overflow: ellipsis; }
+    }
+  </style>
+</head>
+<body data-theme="blue">
+  <div class="splash" id="splash">
+    <img id="splashLogo" alt="OishiX" />
+    <div class="splash-bar"><i></i></div>
+    <small>GPS TELEMETRY</small>
+  </div>
+  <div class="app">
+    <header class="topbar">
+      <div class="brand">
+        <img class="brand-logo" id="headLogo" alt="OishiX"
+             onerror="this.style.display='none'; this.nextElementSibling.style.display='block'" />
+        <svg class="brand-svg" viewBox="0 0 165 56" aria-label="OishiX">
+          <defs>
+            <linearGradient id="metalGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#f8fafc" />
+              <stop offset="50%" stop-color="#94a3b8" />
+              <stop offset="100%" stop-color="#334155" />
+            </linearGradient>
+            <linearGradient id="xGrad" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#60a5fa" />
+              <stop offset="55%" stop-color="#2563eb" />
+              <stop offset="100%" stop-color="#1e3a8a" />
+            </linearGradient>
+          </defs>
+          <text x="4" y="42" fill="url(#metalGrad)" font-family="Orbitron, sans-serif" font-style="italic" font-weight="800" font-size="38" letter-spacing="-1">Oishi</text>
+          <text x="118" y="45" fill="url(#xGrad)" font-family="Orbitron, sans-serif" font-style="italic" font-weight="800" font-size="45">X</text>
+        </svg>
+        <span class="gps-pill" id="gpsPill">GPS OFF</span>
+      </div>
+      <div class="top-actions">
+        <button class="mini-btn active" id="btnBig" onclick="openBig()">จอใหญ่</button>
+        <button class="mini-btn" id="btnHud" onclick="toggleHudMode()">HUD</button>
+        <button class="mini-btn" id="btnSound" onclick="toggleSound()">เสียง: ปิด</button>
+      </div>
+    </header>
+
+    <div class="dial-wrap" id="dialWrap">
+      <canvas id="gauge" width="340" height="340"></canvas>
+      <div class="dial-center">
+        <div class="speed-num" id="speedValue">0</div>
+        <div class="speed-unit">KM/H</div>
+        <div class="dial-badges">
+          <div class="badge-chip">MAX<strong id="maxValue">0</strong></div>
+          <div class="badge-chip">G<strong id="gForceValue">0.00</strong></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="status-line"><span class="status-msg" id="statusText">พร้อมใช้งาน • เพดาน 300 km/h • จอดนิ่งก่อนออกตัว</span></div>
+
+    <div class="ctrl-row">
+      <button class="btn" id="btnStart" onclick="startGPS()">เริ่มจับ GPS</button>
+      <button class="btn" id="btnStop" onclick="stopAll()" disabled>หยุด</button>
+      <button class="btn" id="btnReset" onclick="resetSession()">รีเซ็ต</button>
+    </div>
+
+    <div class="grid-5">
+      <div class="cell"><div class="k">เวลา</div><div class="v" id="clock">--:--</div></div>
+      <div class="cell"><div class="k">ระยะรวม</div><div class="v" id="distTotal">0.00</div></div>
+      <div class="cell"><div class="k">PEAK G</div><div class="v" id="zhVal">--</div></div>
+      <div class="cell"><div class="k">คลาดเคลื่อน</div><div class="v" id="accVal">--m</div></div>
+      <div class="cell"><div class="k">สถานะ</div><div class="v" id="stateVal">รอ</div></div>
+    </div>
+
+    <section class="splits-card">
+      <div class="card-head">
+        <span>จับเวลาต่อเนื่อง (201 / 402 / 602 / 1000 ม.)</span>
+        <strong id="liveDistLabel">0 / 1000 ม.</strong>
+      </div>
+      <div class="splits-grid" id="splitsGrid"></div>
+    </section>
+
+    <section class="splits-card">
+      <div class="card-head"><span>จับเวลาความเร็ว (* = GPS ไม่สมบูรณ์ ไม่นับ Best)</span></div>
+      <div class="splits-grid" id="speedGrid"></div>
+      <div class="brake-line" id="brakeLine"></div>
+      <datalist id="specList"></datalist>
+    </section>
+
+    <section class="chart-card">
+      <div class="card-head">
+        <span>กราฟความเร็ว / ระยะ (0–1000 ม.)</span>
+        <strong id="chartMeta">รอข้อมูลรัน</strong>
+      </div>
+      <canvas id="speedDistChart"></canvas>
+    </section>
+
+    <section class="log-card hud-collapsible">
+      <div class="card-head">
+        <span>ประวัติรันล่าสุด</span>
+        <div style="display:flex;gap:5px;">
+          <button class="mini-btn active" onclick="openShareCard(null)">การ์ดรูป</button>
+          <button class="mini-btn" onclick="shareSummary()">แชร์</button>
+          <button class="mini-btn" onclick="copySummary()">คัดลอก</button>
+        </div>
+      </div>
+      <div class="delta-banner" id="deltaBanner"></div>
+      <div class="log-list" id="logList"></div>
+    </section>
+
+    <details class="settings hud-collapsible">
+      <summary>ตั้งค่าและโหมดทดสอบ</summary>
+      <div class="set-body">
+        <div class="tune-box"><span>สีธีม</span><div class="tune-controls">
+        <button class="theme-dot active" data-set="blue" title="น้ำเงิน"></button>
+        <button class="theme-dot" data-set="red" title="แดง"></button>
+        <button class="theme-dot" data-set="volt" title="เขียว"></button>
+        </div></div>
+    <div class="set-group">
+      <div class="tune-bar">
+        <div class="tune-box">
+          <span>REDLINE (MAX 300 KM/H)</span>
+          <div class="tune-controls">
+            <select class="mini-btn" id="redlineSelect" onchange="setRedline(this.value, true)">
+              <option value="140">140</option>
+              <option value="180">180</option>
+              <option value="220">220</option>
+              <option value="260" selected>260</option>
+              <option value="290">290</option>
+              <option value="custom" disabled>กำหนดเอง</option>
+            </select>
+            <input type="number" class="mini-input" id="redlineInput" min="60" max="300" value="260"
+              oninput="previewRedline(this.value)" onchange="setRedline(this.value, true)"
+              onkeydown="if(event.key==='Enter')setRedline(this.value, true)" />
+          </div>
+        </div>
+      </div>
+
+      <input type="text" class="mini-input spec-input" id="specInput"
+        list="specList" maxlength="80" placeholder="สเต็ปรถ/เชื้อเพลิง เช่น Lead125 55.5mm E85" onchange="saveSpec()" />
+    </div>
+
+    <div class="tune-box" style="flex-direction:row;flex-wrap:wrap;">
+      <span>โหมดทดสอบ (เก็บสถิติแยก)</span>
+      <div class="tune-controls" style="flex-wrap:wrap;">
+        <input type="number" class="mini-input" id="simSpeed" min="10" max="300" value="120" inputmode="numeric" aria-label="ความเร็วทดสอบ km/h" />
+        <span>km/h</span>
+        <select class="mini-btn" id="simAccel" aria-label="อัตราเร่ง">
+          <option value="2.5">เร่งเบา</option>
+          <option value="4.5" selected>เร่งกลาง</option>
+          <option value="8">เร่งแรง</option>
+        </select>
+        <button class="mini-btn active" id="btnSim" onclick="toggleSim()">ทดสอบ</button>
+      </div>
+    </div>
+
+        <div class="tune-box" style="display:block;">
+          <div class="card-head"><span>สถิติทดสอบ (ข้อมูลจำลอง)</span><button class="mini-btn danger-btn" onclick="clearTests()">ล้างสถิติทดสอบ</button></div>
+          <div id="testBest" style="margin-bottom:6px;"></div>
+          <div class="log-list" id="testList"></div>
+        </div>
+        <div class="app-actions">
+          <button class="mini-btn" id="btnVoice" onclick="toggleVoice()">เสียงพูด: ปิด</button>
+          <button class="mini-btn" onclick="backupData()">สำรองข้อมูล</button>
+          <button class="mini-btn" onclick="document.getElementById('restoreFile').click()">กู้คืนข้อมูล</button>
+          <input type="file" id="restoreFile" accept=".json,application/json" hidden onchange="restoreData(this)" />
+          <button class="mini-btn active" id="btnInstall" onclick="installApp()">ติดตั้งแอป</button>
+          <button class="mini-btn" onclick="showNotice()">ความปลอดภัยและความเป็นส่วนตัว</button>
+        </div>
+      </div>
+    </details>
+
+    <footer class="foot">
+      <span>OishiX GPS v10</span>
+      <div class="foot-actions">
+        <button class="mini-btn" onclick="toggleFullscreen()">เต็มจอ</button>
+        <button class="mini-btn" onclick="exportBestCSV()">CSV</button>
+        <button class="mini-btn danger-btn" onclick="clearAllHistory()">ล้าง</button>
+      </div>
+    </footer>
+  </div>
+
+  <div class="notice" id="notice" role="dialog" aria-modal="true" aria-label="ข้อควรทราบ">
+    <div class="modal-card">
+      <strong>ก่อนใช้งาน</strong>
+      <ul>
+        <li>ใช้ในสนามปิดหรือพื้นที่ที่ได้รับอนุญาตเท่านั้น ห้ามแข่งบนถนนสาธารณะ</li>
+        <li>ติดมือถือให้แน่น ตั้งค่าก่อนออกรถ ห้ามแตะจอขณะขับ</li>
+        <li>ผลจาก GPS มือถือเป็นค่าประมาณ ไม่ใช่เครื่องจับเวลาทางการ</li>
+      </ul>
+      <strong>ความเป็นส่วนตัว</strong>
+      <ul>
+        <li>ตำแหน่งถูกคำนวณในเครื่อง แอปไม่ส่งตำแหน่งหรือผลวิ่งไปเซิร์ฟเวอร์</li>
+        <li>ประวัติเก็บในเบราว์เซอร์ของเครื่องนี้ ลบข้อมูลเว็บแล้วจะหาย</li>
+        <li>ข้อมูลออกจากเครื่องเมื่อคุณกดแชร์ ส่งออก หรือสำรองเอง</li>
+        <li>เสียงพูดใช้ระบบอ่านข้อความของอุปกรณ์</li>
+        <li>ฟอนต์โหลดจาก Google Fonts และผู้ให้บริการเว็บอาจเก็บบันทึกการเข้าใช้</li>
+      </ul>
+      <button class="btn btn-accent" onclick="acceptNotice()">รับทราบ</button>
+    </div>
+  </div>
+
+  <div class="big" id="big">
+    <div class="big-top"><span id="bigGps">GPS OFF</span><button class="mini-btn" onclick="closeBig()">ออก</button></div>
+    <div id="bigState"></div>
+    <div><div id="bigSpeed">0</div><div class="speed-unit">KM/H</div></div>
+    <div id="bigTime">0.0s</div>
+    <div id="bigSplits"></div>
+  </div>
+
+  <div class="modal-backdrop" id="shareModal" onclick="if(event.target===this)closeShareCard()">
+    <div class="modal-card">
+      <div class="modal-head">
+        <span id="shareModalTitle">OishiX Run Card (4:5)</span>
+        <button class="mini-btn" onclick="closeShareCard()">ปิด</button>
+      </div>
+      <canvas id="shareCardCanvas" width="1080" height="1350"></canvas>
+      <div class="modal-actions">
+        <button class="btn btn-accent" onclick="shareCardImage()">แชร์รูป</button>
+        <button class="btn btn-ghost" onclick="downloadCardImage()">บันทึก PNG</button>
+        <button class="btn btn-ghost" onclick="copySummary()">คัดลอก</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const LOGO_URL = "data:image/webp;base64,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";
+    document.getElementById("headLogo").src = LOGO_URL;
+    document.getElementById("splashLogo").src = LOGO_URL;
+    const BEST_KEY = "ohishix_best_v3";
+    const LOG_KEY = "ohishix_run_log_v2";
+    const TUNE_KEY = "ohishix_tune_v3";
+    const SPEC_KEY = "ohishix_spec_v1";
+    const THEME_KEY = "ohishix_theme_v1";
+    const MARKS = [201, 402, 602, 1000];
+    const MAX_SPEED = 300;
+    const MAX_PLAUSIBLE_KMH = 350;
+    const SPLIT_MAX_ACCURACY_M = 25;
+    const CHART_MAX_DIST_M = 1000;
+
+    const logoImg = new Image();
+    logoImg.crossOrigin = "anonymous";
+    let logoLoaded = false;
+    logoImg.onload = () => { logoLoaded = true; };
+    logoImg.onerror = () => { logoLoaded = false; };
+    logoImg.src = LOGO_URL;
+
+    const canvas = document.getElementById("gauge");
+    const ctx = canvas.getContext("2d");
+    const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+    canvas.width = 340 * dpr;
+    canvas.height = 340 * dpr;
+    ctx.scale(dpr, dpr);
+
+    const chartCanvas = document.getElementById("speedDistChart");
+    const chartCtx = chartCanvas.getContext("2d");
+    const shareCanvas = document.getElementById("shareCardCanvas");
+    const shareCtx = shareCanvas.getContext("2d");
+
+    function resizeChartCanvas() {
+      const rect = chartCanvas.getBoundingClientRect();
+      const w = Math.max(240, Math.round(rect.width || 420));
+      const h = Math.max(120, Math.round(rect.height || 158));
+      chartCanvas.width = w * dpr;
+      chartCanvas.height = h * dpr;
+      chartCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      drawSpeedDistChart();
+    }
+
+    let isTracking = false, hudMode = false;
+    let redlineSpeed = 260;
+    let watchId = null, wakeLock = null;
+
+    let targetSpeed = 0, needleSpeed = 0;
+    let gForce = 0, peakG = 0, maxSpeed = 0, totalKm = 0;
+    let lastGoodPos = null, prevFix = null, currentAccuracyM = 999, lastFixAt = 0;
+
+    let runDistM = 0, splits = {}, speedTimes = {}, runClean = true, prevBest = {};
+    let best = {}, runLogs = [];
+    let compareId = null;
+
+    let traceSamples = [];
+    let compareTrace = [];
+    let soundOn = false, audioCtx = null;
+
+    function clamp(v, min, max) { return Math.min(max, Math.max(min, v)); }
+    function makeLogId() { return `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`; }
+    function loadJson(key, fb) { try { const r = localStorage.getItem(key); return r ? JSON.parse(r) ?? fb : fb; } catch (_) { return fb; } }
+    function saveJson(key, val) { try { localStorage.setItem(key, JSON.stringify(val)); } catch (_) {} }
+    function escapeHtml(s) { return String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); }
+
+    function drawRoundRect(c, x, y, w, h, r) {
+      c.beginPath();
+      if (typeof c.roundRect === "function") {
+        c.roundRect(x, y, w, h, r);
+      } else {
+        const rad = Math.min(r, w / 2, h / 2);
+        c.moveTo(x + rad, y);
+        c.arcTo(x + w, y, x + w, y + h, rad);
+        c.arcTo(x + w, y + h, x, y + h, rad);
+        c.arcTo(x, y + h, x, y, rad);
+        c.arcTo(x, y, x + w, y, rad);
+        c.closePath();
+      }
+    }
+
+    function downsampleTrace(samples, maxPoints = 140) {
+      if (!Array.isArray(samples) || samples.length <= maxPoints) return samples || [];
+      const out = [];
+      const step = (samples.length - 1) / (maxPoints - 1);
+      for (let i = 0; i < maxPoints; i++) {
+        out.push(samples[Math.round(i * step)]);
+      }
+      return out;
+    }
+
+    const isNum = (x) => typeof x === "number" && Number.isFinite(x);
+    const str = (x, n) => (typeof x === "string" ? x.slice(0, n) : "");
+    const okKey = (k) => k !== "__proto__" && k !== "constructor" && k !== "prototype";
+    function cleanResult(r) {
+      if (!r || !isNum(r.timeSec) || r.timeSec <= 0) return null;
+      const out = { timeSec: r.timeSec };
+      if ("clean" in r) out.clean = r.clean !== false;
+      if (isNum(r.trapKmh)) out.trapKmh = r.trapKmh;
+      return out;
+    }
+    function cleanSet(o, keys) {
+      const out = {};
+      for (const k of keys) { const r = cleanResult(o && o[k]); if (r) out[k] = r; }
+      return out;
+    }
+    const allKeys = () => [...MARKS, "z60", "z100", "r100200", "z200"];
+    function cleanBest(o) {
+      const out = {};
+      if (o && typeof o === "object") for (const k of Object.keys(o)) if (okKey(k)) out[k.slice(0, 80)] = cleanSet(o[k], allKeys());
+      return out;
+    }
+    function cleanLogs(list) {
+      if (!Array.isArray(list)) return [];
+      return list.filter((r) => r && typeof r === "object").slice(0, 30).map((r) => ({
+        id: /^[\w-]{1,60}$/.test(r.id) ? r.id : makeLogId(), spec: str(r.spec, 80) || "OishiX",
+        maxKmh: isNum(r.maxKmh) ? r.maxKmh : 0, peakG: isNum(r.peakG) ? r.peakG : null, zhSec: isNum(r.zhSec) ? r.zhSec : null,
+        speed: cleanSet(r.speed, ["z60", "z100", "r100200", "z200"]), splits: cleanSet(r.splits, MARKS),
+        clean: r.clean !== false, reason: str(r.reason, 80), timeLabel: str(r.timeLabel, 20), summary: str(r.summary, 200),
+        trace: (Array.isArray(r.trace) ? r.trace : []).filter((p) => p && isNum(p.distM) && isNum(p.speedKmh)).slice(0, 400)
+          .map((p) => ({ distM: p.distM, speedKmh: p.speedKmh, tSec: isNum(p.tSec) ? p.tSec : 0 }))
+      }));
+    }
+    function cleanTests(list) {
+      if (!Array.isArray(list)) return [];
+      return list.filter((r) => r && typeof r === "object").slice(0, 20).map((r) => ({
+        time: str(r.time, 20), target: isNum(r.target) ? r.target : 0, accel: str(r.accel, 20), maxKmh: isNum(r.maxKmh) ? r.maxKmh : 0,
+        speed: cleanSet(r.speed, ["z60", "z100", "r100200", "z200"]), splits: cleanSet(r.splits, MARKS)
+      }));
+    }
+    function cleanBrake(o) {
+      const out = {};
+      if (o && typeof o === "object") for (const k of Object.keys(o)) if (okKey(k) && isNum(o[k]) && o[k] > 0) out[k.slice(0, 80)] = o[k];
+      return out;
+    }
+
+    // ===== ENGINE START =====
+    const G = 9.80665;
+    const STILL_MS = 0.5, MOVE_MS = 1.0, STILL_HOLD_S = 1.5, MAX_GAP_S = 2.5;
+    const SPEED_KEYS = ["z60", "z100", "r100200", "z200"];
+
+    function createEngine(onEvent) {
+      const e = { phase: "idle", prev: null, stillSince: null, launch: null, run: null, g: 0, hz: 0, glitches: 0, brake: null };
+
+      function newRun(t0) {
+        return { t0, dist: 0, last: null, splits: {}, speed: {}, t100: null, maxKmh: 0, peakG: 0, clean: true, reason: "", slowSince: null, trace: [{ distM: 0, speedKmh: 0, tSec: 0 }] };
+      }
+      function dirty(reason) { if (e.run && e.run.clean) { e.run.clean = false; e.run.reason = reason; } }
+
+      function finish(kind) {
+        const run = e.run;
+        e.run = null; e.launch = null; e.stillSince = null;
+        e.phase = "wait";
+        if (!run) return;
+        const hasResult = Object.keys(run.splits).length || Object.keys(run.speed).length;
+        if (hasResult) { e.lastRun = run; onEvent("end", run, kind); }
+        else onEvent("abort", run, kind);
+      }
+
+      // one segment of constant acceleration from a to b
+      function advance(a, b) {
+        const run = e.run, dt = b.t - a.t;
+        if (dt <= 0) return;
+        const acc = (b.v - a.v) / dt;
+        const d0 = run.dist, d1 = d0 + (a.v + b.v) / 2 * dt;
+        for (const m of MARKS) {
+          if (run.splits[m] || d1 < m || d0 >= m) continue;
+          const need = m - d0;
+          const root = Math.sqrt(Math.max(0, a.v * a.v + 2 * acc * need));
+          const tau = Math.min(dt, 2 * need / Math.max(0.001, a.v + root));
+          run.splits[m] = { timeSec: a.t + tau - run.t0, trapKmh: (a.v + acc * tau) * 3.6, clean: run.clean };
+          onEvent("split", run, m);
+        }
+        const ka = a.v * 3.6, kb = b.v * 3.6;
+        for (const [key, target] of [["z60", 60], ["z100", 100], ["z200", 200]]) {
+          if (!run.speed[key] && ka < target && kb >= target) {
+            run.speed[key] = { timeSec: a.t + dt * (target - ka) / (kb - ka) - run.t0, clean: run.clean };
+            onEvent("speed", run, key);
+          }
+        }
+        if (ka < 100 && kb >= 100) run.t100 = a.t + dt * (100 - ka) / (kb - ka);
+        if (kb < 95) run.t100 = null;
+        if (!run.speed.r100200 && run.t100 !== null && ka < 200 && kb >= 200) {
+          run.speed.r100200 = { timeSec: a.t + dt * (200 - ka) / (kb - ka) - run.t100, clean: run.clean };
+          onEvent("speed", run, "r100200");
+        }
+        run.dist = d1;
+        run.maxKmh = Math.max(run.maxKmh, kb);
+        run.peakG = Math.max(run.peakG, e.g);
+        const tSec = b.t - run.t0, lastPt = run.trace[run.trace.length - 1];
+        if (run.dist <= CHART_MAX_DIST_M && (tSec - lastPt.tSec >= 0.09)) run.trace.push({ distM: run.dist, speedKmh: kb, tSec });
+      }
+
+      // 100-0 km/h braking, measured on any continuous deceleration to a stop
+      function trackBrake(p, s, dt, good) {
+        if (!p || dt > MAX_GAP_S) { e.brake = null; return; }
+        const a = p.v * 3.6, b = s.v * 3.6;
+        let br = e.brake;
+        if (!br) {
+          if (!(a >= 100 && b < 100)) return;
+          const t0 = p.t + dt * (a - 100) / (a - b);
+          br = e.brake = { t0, dist: (100 / 3.6 + s.v) / 2 * (s.t - t0), low: b, dec: (p.v - s.v) / dt, end: s.t, clean: good };
+        } else {
+          if (b > br.low + 3) { e.brake = null; return; }
+          br.clean = br.clean && good;
+          if (s.v < STILL_MS && br.dec > 0 && p.v / br.dec < dt) { br.dist += p.v * p.v / (2 * br.dec); br.end = p.t + p.v / br.dec; }
+          else { br.dist += (p.v + s.v) / 2 * dt; br.end = s.t; br.dec = (p.v - s.v) / dt; }
+          br.low = Math.min(br.low, b);
+        }
+        if (s.v < STILL_MS) {
+          const timeSec = br.end - br.t0;
+          e.brake = null;
+          if (timeSec > 0 && timeSec <= 8) onEvent("brake", null, { dist: br.dist, timeSec, clean: br.clean });
+        }
+      }
+
+      // s: { t: seconds, v: m/s, acc: metres, doppler: boolean }
+      e.feed = function (s) {
+        const p = e.prev;
+        if (p && s.t - p.t < 0.04) return false;
+        const dt = p ? s.t - p.t : 0;
+        const rawG = p && dt <= MAX_GAP_S ? (s.v - p.v) / dt / G : 0;
+        if (p && dt <= MAX_GAP_S && Math.abs(rawG) > 2.5 && e.glitches < 2) { e.glitches++; dirty("สัญญาณความเร็วกระโดด"); return false; }
+        e.glitches = 0;
+        e.g = p && dt <= MAX_GAP_S ? e.g * 0.4 + rawG * 0.6 : 0;
+        if (p && dt > 0) e.hz = e.hz ? e.hz * 0.8 + (1 / dt) * 0.2 : 1 / dt;
+        e.prev = s;
+
+        const goodFix = s.acc <= SPLIT_MAX_ACCURACY_M && s.doppler;
+        if (p && dt > MAX_GAP_S) {
+          if (e.run) { dirty("สัญญาณ GPS ขาดช่วง"); finish("gap"); }
+          e.launch = null; e.stillSince = null;
+          if (e.phase !== "idle") e.phase = "wait";
+        }
+        if (e.phase === "idle") return true;
+        trackBrake(p, s, dt, goodFix);
+
+        if (e.phase === "wait") {
+          if (s.v < STILL_MS && goodFix) {
+            if (e.stillSince === null) e.stillSince = s.t;
+            e.zero = s;
+            if (s.t - e.stillSince >= STILL_HOLD_S) { e.phase = "armed"; onEvent("armed"); }
+          } else e.stillSince = null;
+        } else if (e.phase === "armed") {
+          if (s.v < 0.3) e.zero = s;
+          if (s.v >= MOVE_MS && p) {
+            if (!goodFix) { e.phase = "wait"; e.stillSince = null; }
+            else { e.launch = { before: e.zero || p, first: s }; e.phase = "launch"; }
+          }
+        } else if (e.phase === "launch") {
+          const { before, first } = e.launch;
+          if (s.v < MOVE_MS) { e.phase = "wait"; e.launch = null; e.stillSince = null; }
+          else {
+            const acc = (s.v - first.v) / (s.t - first.t);
+            let t0 = acc > 0.3 ? first.t - first.v / acc : (before.t + first.t) / 2;
+            t0 = Math.min(first.t, Math.max(before.t, t0));
+            e.run = newRun(t0); e.phase = "running";
+            if (!goodFix) dirty("GPS อ่อนระหว่างวิ่ง");
+            onEvent("launch", e.run);
+            advance({ t: t0, v: 0 }, first);
+            advance(first, s);
+          }
+        } else if (e.phase === "running") {
+          if (!goodFix) dirty("GPS อ่อนระหว่างวิ่ง");
+          advance(p, s);
+          const run = e.run;
+          if (run.splits[1000]) finish("finish");
+          else {
+            if (s.v < MOVE_MS) { if (run.slowSince === null) run.slowSince = s.t; }
+            else run.slowSince = null;
+            const slowDown = run.maxKmh > 40 && s.v * 3.6 < run.maxKmh * 0.5;
+            if (slowDown || (run.slowSince !== null && s.t - run.slowSince >= 1.5)) finish("slow");
+          }
+        }
+        return true;
+      };
+      e.start = function () { e.phase = "wait"; e.prev = null; e.stillSince = null; e.launch = null; e.run = null; e.g = 0; e.hz = 0; e.brake = null; };
+      e.stop = function () { if (e.run) finish("stop"); e.phase = "idle"; e.g = 0; };
+      return e;
+    }
+    // ===== ENGINE END =====
+
+    const engine = createEngine(onEngineEvent);
+
+    function currentSpec() { return document.getElementById("specInput").value.trim() || "OishiX"; }
+    function bestFor(spec) { return Object.prototype.hasOwnProperty.call(best, spec) ? best[spec] : {}; }
+    function setStatus(t) { document.getElementById("statusText").textContent = t; }
+
+    function onEngineEvent(type, run, info) {
+      if (type === "brake") onBrake(info);
+      else if (type === "armed") { speak("พร้อม"); beep(660, 120); vibrate(60); setStatus("พร้อมออกตัว • จับเวลาเมื่อรถเริ่มเคลื่อน"); }
+      else if (type === "launch") {
+        run.spec = currentSpec();
+        if (simTimer) run.test = simInfo;
+        splits = run.splits; speedTimes = run.speed; traceSamples = run.trace; runClean = run.clean; runDistM = 0; peakG = 0;
+        prevBest = JSON.parse(JSON.stringify(bestFor(run.spec)));
+        setStatus("กำลังจับเวลา");
+      }
+      else if (type === "split") { speak(`${info} เมตร ${run.splits[info].timeSec.toFixed(2)} วินาที`); const fin = info === 1000; beep(fin ? 1320 : 1080, fin ? 180 : 90); vibrate(fin ? [60, 40, 60, 40, 80] : 45); }
+      else if (type === "speed") { if (info === "z100") speak(`ศูนย์ถึงร้อย ${run.speed.z100.timeSec.toFixed(2)} วินาที`); beep(1020, 90); vibrate([30, 40, 30]); }
+      else if (type === "end") { commitRun(run); }
+      else if (type === "abort") { setStatus("ยกเลิกรัน (ยังไม่ถึงจุดจับเวลา) • จอดนิ่งเพื่อเริ่มใหม่"); }
+    }
+
+    // Best is saved only for runs that stayed clean up to that mark
+    function saveBest(run, spec) {
+      const b = { ...bestFor(spec) };
+      for (const m of MARKS) { const r = run.splits[m]; if (r && r.clean && (!b[m] || r.timeSec < b[m].timeSec)) b[m] = { timeSec: r.timeSec, trapKmh: r.trapKmh }; }
+      for (const k of SPEED_KEYS) { const r = run.speed[k]; if (r && r.clean && (!b[k] || r.timeSec < b[k].timeSec)) b[k] = { timeSec: r.timeSec }; }
+      best[spec] = b; saveJson(BEST_KEY, best);
+    }
+
+    function commitRun(run) {
+      const spec = run.spec, now = new Date();
+      if (run.test) { saveTest(run); return; } // test data goes only to its own list
+      saveBest(run, spec);
+      const summary = MARKS.filter((m) => run.splits[m]).map((m) => `${m}:${run.splits[m].timeSec.toFixed(2)}s`).join(" ")
+        || (run.speed.z100 ? `0-100:${run.speed.z100.timeSec.toFixed(2)}s` : `0-60:${run.speed.z60?.timeSec.toFixed(2) ?? "--"}s`);
+      runLogs.unshift({
+        id: makeLogId(), spec, maxKmh: run.maxKmh, peakG: run.peakG, zhSec: run.speed.z100?.timeSec ?? null,
+        speed: run.speed, splits: run.splits, clean: run.clean, reason: run.reason,
+        timeLabel: `${String(now.getDate()).padStart(2, "0")}/${String(now.getMonth() + 1).padStart(2, "0")} ${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`,
+        summary, trace: downsampleTrace(run.trace, 140)
+      });
+      runLogs = runLogs.slice(0, 30);
+      saveJson(LOG_KEY, runLogs);
+      renderLogs(); renderDeltaBanner(); renderSpecList();
+      setStatus(run.clean ? "บันทึกรันแล้ว • จอดนิ่งเพื่อเริ่มรอบใหม่" : `บันทึกแล้ว แต่ไม่นับ Best บางช่วง: ${run.reason}`);
+    }
+
+    function toggleHudMode() {
+      hudMode = !hudMode;
+      document.body.classList.toggle("hud-mode", hudMode);
+      document.getElementById("btnHud").classList.toggle("active", hudMode);
+      requestAnimationFrame(resizeChartCanvas);
+    }
+
+    function loadTune() {
+      const t = loadJson(TUNE_KEY, null);
+      if (t && Number.isFinite(t.redlineSpeed)) redlineSpeed = clamp(t.redlineSpeed, 60, MAX_SPEED);
+      try {
+        const spec = localStorage.getItem(SPEC_KEY);
+        if (spec) document.getElementById("specInput").value = spec;
+        const theme = localStorage.getItem(THEME_KEY);
+        if (theme) {
+          document.body.dataset.theme = theme;
+          document.querySelectorAll(".theme-dot").forEach((d) => d.classList.toggle("active", d.dataset.set === theme));
+        }
+      } catch (_) {}
+    }
+    function saveTune() { saveJson(TUNE_KEY, { redlineSpeed }); }
+    function saveSpec() { try { localStorage.setItem(SPEC_KEY, document.getElementById("specInput").value.trim()); } catch (_) {} prevBest = {}; renderSplits(); renderBrake(); }
+
+    function syncTuneControls(syncInputs = true) {
+      const redSel = document.getElementById("redlineSelect"), redInp = document.getElementById("redlineInput");
+      if (syncInputs) redInp.value = String(redlineSpeed);
+      const presets = ["140", "180", "220", "260", "290"];
+      redSel.value = presets.includes(String(redlineSpeed)) ? String(redlineSpeed) : "custom";
+    }
+
+    function previewRedline(val) { const n = Number(val); if (Number.isFinite(n) && n >= 60 && n <= MAX_SPEED) { redlineSpeed = Math.round(n); syncTuneControls(false); saveTune(); } }
+    function setRedline(val, syncInputs = true) {
+      if (val === "custom") return;
+      const n = Number(val); if (!Number.isFinite(n)) return;
+      redlineSpeed = Math.round(clamp(n, 60, MAX_SPEED)); syncTuneControls(syncInputs); saveTune(); drawSpeedDistChart();
+    }
+
+    function clearAllHistory() {
+      if (!confirm("ล้างประวัติและ Best ทั้งหมด?")) return;
+      brakeBest = {}; lastBrake = null; saveJson(BRAKE_KEY, brakeBest); renderBrake();
+      best = {}; prevBest = {}; runLogs = []; compareId = null; compareTrace = [];
+      saveJson(BEST_KEY, best); saveJson(LOG_KEY, runLogs);
+      renderSpecList(); renderSplits(); renderLogs(); renderDeltaBanner(); drawSpeedDistChart();
+      document.getElementById("statusText").textContent = "ล้างประวัติแล้ว";
+    }
+
+    // if the deleted run held a Best, recompute it from the remaining history of that spec
+    function dropFromBest(run) {
+      const b = { ...bestFor(run.spec) };
+      for (const k of allKeys()) {
+        const gone = (MARKS.includes(k) ? run.splits : run.speed)[k];
+        if (!gone || !b[k] || b[k].timeSec !== gone.timeSec) continue;
+        const rest = runLogs.filter((r) => r.spec === run.spec).map((r) => (MARKS.includes(k) ? r.splits : r.speed)[k]).filter((r) => r && r.clean);
+        if (rest.length) b[k] = { ...rest.reduce((m, r) => (r.timeSec < m.timeSec ? r : m)) }; else delete b[k];
+      }
+      best[run.spec] = b; saveJson(BEST_KEY, best);
+    }
+
+    function deleteLog(id) {
+      if (!confirm("ลบรันนี้? Best ที่มาจากรันนี้จะถูกคำนวณใหม่")) return;
+      const gone = runLogs.find((item) => item.id === id);
+      runLogs = runLogs.filter((item) => item.id !== id);
+      prevBest = {};
+      if (gone) dropFromBest(gone);
+      if (compareId === id) { compareId = null; compareTrace = []; }
+      saveJson(LOG_KEY, runLogs);
+      renderSplits(); renderLogs(); renderDeltaBanner(); drawSpeedDistChart();
+    }
+
+    function pickCompare(id) {
+      if (compareId === id) { compareId = null; compareTrace = []; }
+      else {
+        compareId = id;
+        const picked = runLogs.find((item) => item.id === id);
+        compareTrace = Array.isArray(picked?.trace) ? picked.trace : [];
+      }
+      renderLogs(); renderDeltaBanner(); drawSpeedDistChart();
+    }
+
+    function renderDeltaBanner() {
+      const banner = document.getElementById("deltaBanner");
+      if (!compareId || !runLogs.length) { banner.classList.remove("show"); return; }
+      const base = runLogs[0], target = runLogs.find((item) => item.id === compareId);
+      if (!target || base.id === target.id) { banner.classList.remove("show"); return; }
+      const names = { z60: "0-60", z100: "0-100", r100200: "100-200", z200: "0-200" };
+      const row = (label, a, b, unit, lowerIsBetter) => {
+        if (a == null && b == null) return "";
+        const d = a != null && b != null ? a - b : null;
+        const cls = d == null || Math.abs(d) < 0.005 ? "" : (d < 0) === lowerIsBetter ? "delta-fast" : "delta-slow";
+        const f = (x) => (x == null ? "--" : unit === "s" ? x.toFixed(2) : String(Math.round(x)));
+        return `<tr><td>${label}</td><td>${f(a)}</td><td>${f(b)}</td><td class="${cls}">${d == null ? "--" : (d > 0 ? "+" : "") + f(d)}</td></tr>`;
+      };
+      banner.innerHTML = `<div>เทียบ #1 (${escapeHtml(base.spec)}) กับ (${escapeHtml(target.spec)})${base.clean && target.clean ? "" : " • มีรอบที่ GPS ไม่สมบูรณ์"}</div>
+        <table class="cmp"><tr><th></th><th>#1</th><th>ที่เลือก</th><th>ต่าง</th></tr>
+        ${SPEED_KEYS.map((k) => row(names[k], base.speed[k]?.timeSec, target.speed[k]?.timeSec, "s", true)).join("")}
+        ${MARKS.map((m) => row(`${m} ม.`, base.splits[m]?.timeSec, target.splits[m]?.timeSec, "s", true)).join("")}
+        ${row("MAX km/h", base.maxKmh, target.maxKmh, "", false)}</table>`;
+      banner.classList.add("show");
+    }
+
+    function csvEscape(s) { const t = String(s || ""); return `"${(/^[=+\-@]/.test(t) ? "'" + t : t).replace(/"/g, '""')}"`; }
+    function exportBestCSV() {
+      const rows = ["date_time,spec,clean,max_kmh,peak_g,t0_60,t0_100,t100_200,t0_200," + MARKS.map((m) => `t${m}m,trap${m}m`).join(",")];
+      const sec = (r) => (r ? r.timeSec.toFixed(2) : "");
+      for (const r of runLogs) {
+        rows.push([csvEscape(r.timeLabel), csvEscape(r.spec), r.clean === false ? "no" : "yes", Math.round(r.maxKmh), r.peakG?.toFixed(2) ?? "",
+          ...SPEED_KEYS.map((k) => sec(r.speed?.[k])),
+          ...MARKS.flatMap((m) => [sec(r.splits?.[m]), r.splits?.[m] ? Math.round(r.splits[m].trapKmh) : ""])].join(","));
+      }
+      const csvText = "\uFEFF" + rows.join("\n");
+      try {
+        const url = URL.createObjectURL(new Blob([csvText], { type: "text/csv;charset=utf-8;" }));
+        const a = document.createElement("a");
+        a.href = url; a.download = "oishix-gps-runs.csv"; a.click();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        setStatus("ส่งออก CSV ประวัติรันแล้ว");
+      } catch (_) {
+        navigator.clipboard?.writeText(csvText).catch(() => {});
+        setStatus("คัดลอก CSV ลงคลิปบอร์ดแล้ว");
+      }
+    }
+
+    function formatSummaryText() {
+      const spec = currentSpec();
+      const item = testData || Object.keys(splits).length || Object.keys(speedTimes).length ? null : runLogs[0];
+      const sp = item?.splits || splits, sv = item?.speed || speedTimes;
+      const parts = MARKS.map((m) => sp[m] ? `${m}m:${sp[m].timeSec.toFixed(2)}s@${Math.round(sp[m].trapKmh)}` : `${m}m:--`);
+      if (sv.z100) parts.push(`0-100:${sv.z100.timeSec.toFixed(2)}s`);
+      return `${testData ? "(ข้อมูลทดสอบ) " : ""}[${item?.spec || spec}] MAX ${Math.round(item ? item.maxKmh : maxSpeed)} km/h | ${parts.join(" | ")}`;
+    }
+
+    async function copySummary() {
+      const txt = formatSummaryText();
+      try { await navigator.clipboard?.writeText(txt); document.getElementById("statusText").textContent = "คัดลอกสรุปรันแล้ว"; }
+      catch (_) { document.getElementById("statusText").textContent = txt; }
+    }
+
+    async function shareSummary() {
+      const txt = formatSummaryText();
+      if (navigator.share) { try { await navigator.share({ title: "OishiX GPS Run", text: txt }); } catch (_) {} }
+      else { copySummary(); }
+    }
+
+    async function toggleFullscreen() {
+      try {
+        if (!document.fullscreenElement) await document.documentElement.requestFullscreen?.();
+        else await document.exitFullscreen?.();
+      } catch (_) {}
+    }
+
+    async function acquireWakeLock() {
+      try {
+        if ("wakeLock" in navigator && !wakeLock) {
+          wakeLock = await navigator.wakeLock.request("screen");
+          wakeLock.addEventListener("release", () => { wakeLock = null; });
+        }
+      } catch (_) {}
+    }
+    async function releaseWakeLock() { try { if (wakeLock) await wakeLock.release(); wakeLock = null; } catch (_) {} }
+    document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && (isTracking || document.getElementById("big").classList.contains("open"))) acquireWakeLock(); });
+    window.addEventListener("pagehide", () => { engine.stop(); });
+    window.addEventListener("pageshow", (e) => { if (e.persisted && isTracking) { engine.start(); acquireWakeLock(); } });
+
+    function vibrate(pattern = 40) { try { if (navigator.vibrate) navigator.vibrate(pattern); } catch (_) {} }
+    function beep(freq = 880, ms = 70) {
+      if (!soundOn) return;
+      try {
+        if (!audioCtx) { const AC = window.AudioContext || window.webkitAudioContext; if (AC) audioCtx = new AC(); }
+        if (!audioCtx) return;
+        if (audioCtx.state === "suspended") audioCtx.resume().catch(() => {});
+        const osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
+        osc.type = "sine"; osc.frequency.value = freq;
+        gain.gain.setValueAtTime(0.07, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + ms / 1000);
+        osc.connect(gain); gain.connect(audioCtx.destination); osc.start(); osc.stop(audioCtx.currentTime + ms / 1000);
+      } catch (_) {}
+    }
+
+    function toggleSound() {
+      soundOn = !soundOn;
+      const btn = document.getElementById("btnSound");
+      btn.textContent = soundOn ? "เสียง: เปิด" : "เสียง: ปิด";
+      btn.classList.toggle("active", soundOn);
+      if (soundOn) beep(760, 60);
+    }
+
+    document.querySelectorAll(".theme-dot").forEach((dot) => {
+      dot.addEventListener("click", () => {
+        document.body.dataset.theme = dot.dataset.set;
+        document.querySelectorAll(".theme-dot").forEach((d) => d.classList.toggle("active", d === dot));
+        try { localStorage.setItem(THEME_KEY, dot.dataset.set); } catch (_) {}
+        drawSpeedDistChart();
+      });
+    });
+
+    function haversineMeters(lat1, lon1, lat2, lon2) {
+      const R = 6371000, toRad = (d) => (d * Math.PI) / 180;
+      const dLat = toRad(lat2 - lat1), dLon = toRad(lon2 - lon1);
+      const a = Math.sin(dLat / 2) ** 2 + Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) ** 2;
+      return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    }
+
+    function setPill(mode, textOverride) {
+      const pill = document.getElementById("gpsPill");
+      pill.classList.remove("lock", "warn");
+      if (mode === "gps") { pill.textContent = textOverride || "GPS LOCK"; pill.classList.add("lock"); }
+      else if (mode === "warn") { pill.textContent = textOverride || "GPS WEAK"; pill.classList.add("warn"); }
+      else { pill.textContent = "GPS OFF"; }
+    }
+
+    function renderSplits() {
+      const b = bestFor(currentSpec());
+      const box = (label, side, cur, key, extra) => {
+        const ref = testData ? null : prevBest[key] || b[key];
+        let delta = "";
+        if (cur && ref && Math.abs(cur.timeSec - ref.timeSec) >= 0.005) {
+          const d = cur.timeSec - ref.timeSec;
+          delta = `<span class="${d < 0 ? "delta-fast" : "delta-slow"}">${d < 0 ? "" : "+"}${d.toFixed(2)}s</span>`;
+        }
+        return `<div class="split-box ${cur ? "hit" : ""}">
+            <div class="split-top"><span class="dist">${label}</span><span>${side}</span></div>
+            <div class="split-time">${cur ? `${cur.timeSec.toFixed(2)}s${cur.clean === false ? " *" : ""}` : "--.--s"}</div>
+            <div class="split-sub"><span>Best: ${b[key] ? `${b[key].timeSec.toFixed(2)}s` : "--.--s"}</span>${delta || extra}</div>
+          </div>`;
+      };
+      document.getElementById("splitsGrid").innerHTML = MARKS.map((m) => box(`${m} ม.`, splits[m] ? `${Math.round(splits[m].trapKmh)} km/h` : "-- km/h", splits[m], m, b[m] ? `<span>${Math.round(b[m].trapKmh)} km/h</span>` : "")).join("");
+      const names = { z60: "0-60", z100: "0-100", r100200: "100-200", z200: "0-200" };
+      document.getElementById("speedGrid").innerHTML = SPEED_KEYS.map((k) => box(names[k], "km/h", speedTimes[k], k, "")).join("");
+    }
+
+    function renderLogs() {
+      const list = document.getElementById("logList");
+      if (!runLogs.length) {
+        list.innerHTML = `<div class="log-row"><span class="log-meta">ยังไม่มีประวัติรันที่บันทึก</span></div>`;
+        return;
+      }
+      list.innerHTML = runLogs.slice(0, 30).map((item, idx) => {
+        const isFirst = idx === 0, isPicked = compareId === item.id;
+        return `
+          <div class="log-row">
+            <div>
+              <div><strong>#${idx + 1} ${escapeHtml(item.spec || "OishiX")}</strong> • MAX ${Math.round(item.maxKmh)} km/h</div>
+              <div class="log-meta">${escapeHtml(item.timeLabel)} • ${escapeHtml(item.summary)}</div>
+            </div>
+            <div class="log-actions">
+              <button class="mini-btn" onclick="openShareCard('${item.id}')">การ์ด</button>
+              ${!isFirst ? `<button class="mini-btn ${isPicked ? "active" : ""}" onclick="pickCompare('${item.id}')">เทียบ</button>` : ""}
+              <button class="mini-btn danger-btn" onclick="deleteLog('${item.id}')" title="ลบรันนี้">ลบ</button>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    const TEST_KEY = "ohishix_test_log_v1";
+    let testLogs = [];
+    const TEST_COLS = [["0-100", (r) => r.speed.z100], ...MARKS.map((m) => [`${m}ม.`, (r) => r.splits[m]])];
+    function saveTest(run) {
+      const now = new Date();
+      testLogs.unshift({
+        time: `${String(now.getDate()).padStart(2, "0")}/${String(now.getMonth() + 1).padStart(2, "0")} ${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`,
+        target: run.test.target, accel: run.test.accel,
+        maxKmh: run.maxKmh, speed: run.speed, splits: run.splits
+      });
+      testLogs = testLogs.slice(0, 20);
+      saveJson(TEST_KEY, testLogs); renderTests();
+    }
+    function renderTests() {
+      // best times are only comparable between runs with the same target and acceleration
+      const last = testLogs[0];
+      const same = last ? testLogs.filter((r) => r.target === last.target && r.accel === last.accel) : [];
+      document.getElementById("testBest").textContent = last
+        ? `ดีสุดที่ ${last.target} km/h ${last.accel}: ` + TEST_COLS.map(([n, get]) => { const t = same.map(get).filter(Boolean).map((x) => x.timeSec); return `${n} ${t.length ? Math.min(...t).toFixed(2) : "--"}`; }).join(" • ")
+        : "ยังไม่มีผลทดสอบ";
+      document.getElementById("testList").innerHTML = testLogs.map((r) => `<div class="log-row"><div>
+          <div><strong>${escapeHtml(r.time)}</strong> • ${Number(r.target)} km/h ${escapeHtml(r.accel)} • MAX ${Math.round(r.maxKmh)}</div>
+          <div class="log-meta">${TEST_COLS.map(([n, get]) => `${n} ${get(r) ? get(r).timeSec.toFixed(2) + "s" : "--"}`).join(" • ")}</div>
+        </div></div>`).join("");
+    }
+    function clearTests() {
+      if (!confirm("ล้างสถิติทดสอบทั้งหมด?")) return;
+      testLogs = []; saveJson(TEST_KEY, testLogs); renderTests();
+    }
+
+    // Test mode: feeds simulated 10 Hz GPS samples through the same path as real GPS
+    let simTimer = null, testData = false, simInfo = null;
+    function toggleSim() { if (simTimer) { stopSim(); setStatus("หยุดการทดสอบแล้ว"); syncUI(); } else startSim(); }
+    function startSim() {
+      const input = document.getElementById("simSpeed");
+      const kmh = Math.round(clamp(Number(input.value) || 120, 10, MAX_SPEED));
+      input.value = String(kmh);
+      const sel = document.getElementById("simAccel"), accel = Number(sel.value);
+      simInfo = { target: kmh, accel: sel.options[sel.selectedIndex].text };
+      stopAll(); resetSession();
+      testData = true; engine.start();
+      const top = kmh / 3.6, base = Date.now(), began = performance.now();
+      let tick = 0, v = 0, dist = 0, braking = false;
+      simTimer = setInterval(() => {
+        const due = Math.floor((performance.now() - began) / 100);
+        while (simTimer && tick <= due) {
+          const t = tick++ / 10;
+          if (t > 2) {
+            if (dist > 1020) braking = true;
+            const fade = Math.max(0.08, 1 - (v / (top * 1.02)) ** 2); // strong launch, slow top end
+            const next = braking ? Math.max(0, v - 0.8) : Math.min(top, v + accel * fade / 10);
+            dist += (v + next) / 2 / 10; v = next;
+          }
+          onPosition({ timestamp: base + t * 1000, coords: { latitude: 0, longitude: 0, speed: v, accuracy: 3 } });
+          if (braking && v === 0) { stopSim(); setStatus("ทดสอบเสร็จ • บันทึกในสถิติทดสอบแล้ว (เมนูตั้งค่า)"); syncUI(); }
+        }
+      }, 50);
+      document.getElementById("btnSim").textContent = "หยุดทดสอบ";
+      document.getElementById("btnStop").disabled = false;
+      setStatus(`ทดสอบ ${kmh} km/h • รอสัญญาณ "พร้อม" 2 วินาที`);
+    }
+    function stopSim() {
+      if (!simTimer) return;
+      engine.stop(); // while simTimer is still set, so commitRun knows this is a test
+      clearInterval(simTimer); simTimer = null;
+      targetSpeed = 0; gForce = 0; setPill("off");
+      document.getElementById("btnSim").textContent = "ทดสอบ";
+      document.getElementById("btnStop").disabled = !isTracking;
+    }
+
+    function startGPS() {
+      if (!navigator.geolocation) { setStatus("อุปกรณ์ไม่รองรับ GPS"); return; }
+      stopGPSOnly();
+      isTracking = true; lastGoodPos = null; prevFix = null; currentAccuracyM = 999; lastFixAt = 0;
+      resetSession(); acquireWakeLock(); setPill("warn", "กำลังหา GPS");
+      document.getElementById("btnStart").disabled = true; document.getElementById("btnStop").disabled = false;
+      setStatus("กำลังล็อก GPS • จอดนิ่งเพื่อเตรียมจับเวลา");
+      watchId = navigator.geolocation.watchPosition(onPosition, onGpsError, { enableHighAccuracy: true, maximumAge: 0, timeout: 15000 });
+    }
+
+    function onPosition(pos) {
+      const { latitude, longitude, speed, accuracy } = pos.coords;
+      const t = pos.timestamp / 1000;
+      currentAccuracyM = accuracy; lastFixAt = performance.now();
+      const accEl = document.getElementById("accVal");
+      accEl.textContent = `${Math.round(accuracy)}m`;
+      accEl.className = "v " + (accuracy <= 12 ? "acc-good" : accuracy <= 25 ? "acc-mid" : "acc-bad");
+
+      const doppler = typeof speed === "number" && Number.isFinite(speed) && speed >= 0;
+      let v = doppler ? speed : null;
+      if (v === null && accuracy <= 40 && lastGoodPos) {
+        const dt = t - lastGoodPos.t;
+        if (dt < 0.8) return; // wait for a longer baseline
+        const d = haversineMeters(lastGoodPos.lat, lastGoodPos.lon, latitude, longitude);
+        v = d > Math.max(3, accuracy * 0.5) ? d / dt : 0;
+      }
+      if (accuracy <= 40) lastGoodPos = { lat: latitude, lon: longitude, t };
+      if (v === null || v * 3.6 > MAX_PLAUSIBLE_KMH) return;
+
+      if (!engine.feed({ t, v, acc: accuracy, doppler })) return;
+      const kmh = v * 3.6 < 1.8 ? 0 : v * 3.6;
+      targetSpeed = clamp(kmh, 0, MAX_SPEED);
+      gForce = engine.g;
+      if (accuracy <= 40) {
+        maxSpeed = Math.max(maxSpeed, targetSpeed);
+        if (prevFix && t - prevFix.t <= MAX_GAP_S && kmh > 0) totalKm += (v + prevFix.v) / 2 * (t - prevFix.t) / 1000;
+        prevFix = { t, v };
+      }
+      if (engine.run) {
+        runDistM = engine.run.dist; runClean = engine.run.clean; peakG = engine.run.peakG;
+      } else if (engine.lastRun && splits === engine.lastRun.splits) {
+        runDistM = engine.lastRun.dist; peakG = engine.lastRun.peakG;
+      }
+      const ok = accuracy <= SPLIT_MAX_ACCURACY_M && doppler;
+      if (simTimer) setPill("warn", "ทดสอบ"); else setPill(ok ? "gps" : "warn", ok ? `GPS ${engine.hz ? engine.hz.toFixed(1) + " Hz" : "LOCK"}` : !doppler ? "ไม่มีค่าความเร็ว" : `HOLD ${Math.round(accuracy)}m`);
+      syncUI();
+    }
+
+    function onGpsError(err) {
+      const msgs = { 1: "ปฏิเสธสิทธิ์ GPS — เปิดอนุญาตตำแหน่ง", 2: "หาตำแหน่งไม่ได้", 3: "GPS หมดเวลา" };
+      if (err.code === 1) stopAll();
+      setStatus(msgs[err.code] || "GPS ผิดพลาด");
+    }
+
+    // show a lost signal instead of a frozen speed
+    setInterval(() => {
+      if (!isTracking || !lastFixAt || performance.now() - lastFixAt < 3000) return;
+      targetSpeed = 0; gForce = 0; setPill("warn", "สัญญาณขาด"); syncUI();
+    }, 1000);
+
+    function stopGPSOnly() { isTracking = false; if (watchId !== null) { navigator.geolocation.clearWatch(watchId); watchId = null; } }
+    function stopAll() {
+      stopSim();
+      engine.stop();
+      stopGPSOnly(); releaseWakeLock(); setPill("off");
+      targetSpeed = 0; lastGoodPos = null; prevFix = null; gForce = 0;
+      document.getElementById("btnStart").disabled = false; document.getElementById("btnStop").disabled = true;
+      setStatus("หยุดการวัดแล้ว"); syncUI();
+    }
+
+    function resetSession() {
+      stopSim(); testData = false;
+      engine.stop(); engine.lastRun = null;
+      if (isTracking) engine.start();
+      maxSpeed = 0; totalKm = 0; peakG = 0; gForce = 0; prevFix = null;
+      runDistM = 0; splits = {}; speedTimes = {}; prevBest = {}; runClean = true; traceSamples = [];
+      lastBrake = null; renderBrake(); syncUI();
+    }
+
+    function drawSpeedDistChart() {
+      const w = chartCanvas.width / dpr, h = chartCanvas.height / dpr;
+      const padL = 36, padR = 10, padT = 12, padB = 22;
+      const plotW = Math.max(10, w - padL - padR), plotH = Math.max(10, h - padT - padB);
+      const styles = getComputedStyle(document.body);
+      const accent = styles.getPropertyValue("--accent").trim() || "#38bdf8";
+      const accentFill = styles.getPropertyValue("--accent-fill").trim() || "rgba(56, 189, 248, 0.25)";
+      chartCtx.clearRect(0, 0, w, h);
+
+      const maxAxisKmh = MAX_SPEED;
+
+      chartCtx.font = "600 9px Orbitron"; chartCtx.textAlign = "right"; chartCtx.textBaseline = "middle";
+      for (let i = 0; i <= 4; i++) {
+        const val = (maxAxisKmh / 4) * i, y = padT + plotH - (i / 4) * plotH;
+        chartCtx.strokeStyle = "rgba(255,255,255,0.07)"; chartCtx.lineWidth = 1;
+        chartCtx.beginPath(); chartCtx.moveTo(padL, y); chartCtx.lineTo(padL + plotW, y); chartCtx.stroke();
+        chartCtx.fillStyle = "#8b96a5"; chartCtx.fillText(String(Math.round(val)), padL - 5, y);
+      }
+      chartCtx.textAlign = "center"; chartCtx.textBaseline = "top";
+      for (const m of MARKS) {
+        const x = padL + (m / CHART_MAX_DIST_M) * plotW;
+        chartCtx.strokeStyle = m === 1000 ? "rgba(34,197,94,0.28)" : "rgba(255,255,255,0.1)";
+        chartCtx.setLineDash([3, 3]); chartCtx.beginPath(); chartCtx.moveTo(x, padT); chartCtx.lineTo(x, padT + plotH); chartCtx.stroke(); chartCtx.setLineDash([]);
+        chartCtx.fillStyle = splits[m] ? "#22c55e" : "#8b96a5"; chartCtx.fillText(`${m}`, x, padT + plotH + 4);
+      }
+      if (compareTrace.length > 1) {
+        chartCtx.strokeStyle = "rgba(250, 204, 21, 0.78)"; chartCtx.lineWidth = 1.6; chartCtx.setLineDash([4, 3]);
+        chartCtx.beginPath();
+        compareTrace.forEach((pt, idx) => {
+          const x = padL + (clamp(pt.distM, 0, CHART_MAX_DIST_M) / CHART_MAX_DIST_M) * plotW;
+          const y = padT + plotH - (clamp(pt.speedKmh, 0, maxAxisKmh) / maxAxisKmh) * plotH;
+          if (idx === 0) chartCtx.moveTo(x, y); else chartCtx.lineTo(x, y);
+        });
+        chartCtx.stroke(); chartCtx.setLineDash([]);
+      }
+      if (traceSamples.length > 1) {
+        chartCtx.beginPath();
+        traceSamples.forEach((pt, idx) => {
+          const x = padL + (clamp(pt.distM, 0, CHART_MAX_DIST_M) / CHART_MAX_DIST_M) * plotW;
+          const y = padT + plotH - (clamp(pt.speedKmh, 0, maxAxisKmh) / maxAxisKmh) * plotH;
+          if (idx === 0) chartCtx.moveTo(x, y); else chartCtx.lineTo(x, y);
+        });
+        chartCtx.strokeStyle = accent; chartCtx.lineWidth = 2.4; chartCtx.stroke();
+        const last = traceSamples[traceSamples.length - 1], lastX = padL + (clamp(last.distM, 0, CHART_MAX_DIST_M) / CHART_MAX_DIST_M) * plotW;
+        chartCtx.lineTo(lastX, padT + plotH); chartCtx.lineTo(padL, padT + plotH); chartCtx.closePath();
+        const grad = chartCtx.createLinearGradient(0, padT, 0, padT + plotH);
+        grad.addColorStop(0, accentFill); grad.addColorStop(1, "rgba(0, 0, 0, 0)");
+        chartCtx.fillStyle = grad; chartCtx.fill();
+        for (const m of MARKS) {
+          if (!splits[m]) continue;
+          const sx = padL + (m / CHART_MAX_DIST_M) * plotW, sy = padT + plotH - (clamp(splits[m].trapKmh, 0, maxAxisKmh) / maxAxisKmh) * plotH;
+          chartCtx.beginPath(); chartCtx.arc(sx, sy, 3.6, 0, Math.PI * 2); chartCtx.fillStyle = "#22c55e"; chartCtx.fill();
+        }
+      } else {
+        chartCtx.fillStyle = "#8b96a5"; chartCtx.font = "600 11px 'Chakra Petch', sans-serif"; chartCtx.textAlign = "center"; chartCtx.textBaseline = "middle";
+        chartCtx.fillText("กด เริ่มจับ GPS เพื่อดูเส้นความเร็วต่อระยะ", padL + plotW / 2, padT + plotH / 2);
+      }
+      const metaEl = document.getElementById("chartMeta");
+      if (traceSamples.length > 1) {
+        const last = traceSamples[traceSamples.length - 1];
+        metaEl.textContent = `${Math.round(last.speedKmh)} km/h @ ${Math.round(last.distM)}m${compareTrace.length > 1 ? " • เทียบเหลือง" : ""}`;
+      } else metaEl.textContent = `เพดาน 0-${maxAxisKmh} km/h`;
+    }
+
+    function openShareCard(logId) {
+      const item = logId ? runLogs.find((r) => r.id === logId) : null;
+      document.getElementById("shareModalTitle").textContent = item ? `OishiX Card • ${item.spec || "Run"}` : "OishiX Card • ปัจจุบัน / Best";
+      drawShareCard(item);
+      document.getElementById("shareModal").classList.add("open");
+    }
+
+    function closeShareCard() { document.getElementById("shareModal").classList.remove("open"); }
+
+    function fitTextToWidth(c, text, maxWidth) {
+      let s = String(text || "");
+      if (c.measureText(s).width <= maxWidth) return s;
+      while (s.length > 1 && c.measureText(s + "…").width > maxWidth) s = s.slice(0, -1);
+      return s + "…";
+    }
+
+    function drawShareCard(item) {
+      const w = shareCanvas.width, h = shareCanvas.height;
+      const styles = getComputedStyle(document.body);
+      const accent = styles.getPropertyValue("--accent").trim() || "#38bdf8";
+      const accentFill = styles.getPropertyValue("--accent-fill").trim() || "rgba(56, 189, 248, 0.25)";
+      const spec = item?.spec || document.getElementById("specInput").value.trim() || "OishiX TELEMETRY";
+      const peakKmh = Math.min(MAX_SPEED, Math.round(item ? item.maxKmh : maxSpeed));
+      const unclean = item ? item.clean === false : !runClean;
+      const gVal = item ? item.peakG : peakG;
+      const zVal = item ? item.zhSec : speedTimes.z100?.timeSec;
+      const splitData = item?.splits || (Object.keys(splits).length ? splits : bestFor(currentSpec()));
+      const trace = (item?.trace && item.trace.length > 1) ? item.trace : traceSamples;
+      const dateStr = item?.timeLabel ? `RUN ${item.timeLabel}` : new Date().toLocaleTimeString("th-TH", { hour: "2-digit", minute: "2-digit" });
+
+      const bg = shareCtx.createLinearGradient(0, 0, 0, h);
+      bg.addColorStop(0, "#0c1422"); bg.addColorStop(0.45, "#070b11"); bg.addColorStop(1, "#040609");
+      shareCtx.fillStyle = bg; shareCtx.fillRect(0, 0, w, h);
+
+      const glow = shareCtx.createRadialGradient(w / 2, 120, 20, w / 2, 120, 560);
+      glow.addColorStop(0, accentFill); glow.addColorStop(1, "transparent");
+      shareCtx.fillStyle = glow; shareCtx.fillRect(0, 0, w, 650);
+
+      if (logoLoaded) {
+        const ratio = logoImg.naturalWidth / Math.max(1, logoImg.naturalHeight);
+        const drawH = 104, drawW = Math.min(430, drawH * ratio);
+        shareCtx.drawImage(logoImg, 68, 66, drawW, drawH);
+      } else {
+        shareCtx.fillStyle = "#f8fafc"; shareCtx.font = "italic 800 72px Orbitron, sans-serif";
+        shareCtx.fillText("Oishi", 68, 128);
+        shareCtx.fillStyle = accent; shareCtx.fillText("X", 320, 134);
+      }
+      shareCtx.fillStyle = "#94a3b8"; shareCtx.font = "700 24px 'Chakra Petch', sans-serif";
+      shareCtx.textAlign = "right"; shareCtx.fillText(`GPS TELEMETRY • ${dateStr}`, w - 68, 112);
+      shareCtx.textAlign = "left";
+
+      shareCtx.fillStyle = "#e2e8f0"; shareCtx.font = "700 32px 'Chakra Petch', sans-serif";
+      shareCtx.fillText(fitTextToWidth(shareCtx, spec, w - 136), 68, 204);
+
+      shareCtx.fillStyle = "rgba(18, 25, 36, 0.92)";
+      shareCtx.strokeStyle = "rgba(255,255,255,0.14)"; shareCtx.lineWidth = 2;
+      drawRoundRect(shareCtx, 68, 234, w - 136, 240, 28); shareCtx.fill(); shareCtx.stroke();
+
+      shareCtx.fillStyle = "#94a3b8"; shareCtx.font = "700 22px Orbitron, sans-serif";
+      shareCtx.fillText("PEAK SPEED", 108, 286);
+      shareCtx.fillStyle = accent; shareCtx.font = "800 132px Orbitron, sans-serif";
+      shareCtx.fillText(String(peakKmh), 104, 428);
+      shareCtx.fillStyle = "#cbd5e1"; shareCtx.font = "700 28px Orbitron, sans-serif";
+      shareCtx.fillText("KM/H", 455, 424);
+
+      shareCtx.textAlign = "right";
+      shareCtx.fillStyle = "#94a3b8"; shareCtx.font = "700 20px Orbitron, sans-serif";
+      shareCtx.fillText("0-100 KM/H", w - 108, 302);
+      shareCtx.fillStyle = "#f8fafc"; shareCtx.font = "700 44px Orbitron, sans-serif";
+      shareCtx.fillText(zVal != null ? `${zVal.toFixed(2)}s` : "--.--s", w - 108, 352);
+      shareCtx.fillStyle = "#94a3b8"; shareCtx.font = "700 20px Orbitron, sans-serif";
+      shareCtx.fillText("PEAK G", w - 108, 402);
+      shareCtx.fillStyle = "#22c55e"; shareCtx.font = "700 38px Orbitron, sans-serif";
+      shareCtx.fillText(`${gVal >= 0 ? "+" : ""}${Number(gVal || 0).toFixed(2)}G`, w - 108, 446);
+      shareCtx.textAlign = "left";
+
+      MARKS.forEach((m, i) => {
+        const col = i % 2, row = Math.floor(i / 2);
+        const bx = 68 + col * 484, by = 514 + row * 184, bw = 460, bh = 162;
+        const s = splitData?.[m];
+        shareCtx.fillStyle = "rgba(18, 25, 36, 0.9)";
+        shareCtx.strokeStyle = s ? "rgba(34,197,94,0.45)" : "rgba(255,255,255,0.1)";
+        drawRoundRect(shareCtx, bx, by, bw, bh, 22); shareCtx.fill(); shareCtx.stroke();
+
+        shareCtx.fillStyle = "#94a3b8"; shareCtx.font = "700 24px 'Chakra Petch', sans-serif";
+        shareCtx.fillText(`${m} METERS`, bx + 28, by + 46);
+        shareCtx.textAlign = "right";
+        shareCtx.fillStyle = accent; shareCtx.font = "700 22px Orbitron, sans-serif";
+        shareCtx.fillText(s ? `${Math.min(MAX_SPEED, Math.round(s.trapKmh))} km/h` : "-- km/h", bx + bw - 28, by + 46);
+        shareCtx.textAlign = "left";
+
+        shareCtx.fillStyle = s ? "#22c55e" : "#64748b";
+        shareCtx.font = "800 58px Orbitron, sans-serif";
+        shareCtx.fillText(s ? `${s.timeSec.toFixed(2)}s` : "--.--s", bx + 28, by + 124);
+      });
+
+      const gx = 68, gy = 906, gw = w - 136, gh = 300;
+      shareCtx.fillStyle = "rgba(15, 22, 32, 0.95)";
+      shareCtx.strokeStyle = "rgba(255,255,255,0.12)";
+      drawRoundRect(shareCtx, gx, gy, gw, gh, 24); shareCtx.fill(); shareCtx.stroke();
+
+      if (trace.length > 1) {
+        shareCtx.beginPath();
+        trace.forEach((pt, idx) => {
+          const px = gx + 28 + (clamp(pt.distM, 0, 1000) / 1000) * (gw - 56);
+          const py = gy + gh - 34 - (clamp(pt.speedKmh, 0, MAX_SPEED) / MAX_SPEED) * (gh - 72);
+          if (idx === 0) shareCtx.moveTo(px, py); else shareCtx.lineTo(px, py);
+        });
+        shareCtx.strokeStyle = accent; shareCtx.lineWidth = 6; shareCtx.stroke();
+      } else {
+        shareCtx.fillStyle = "#64748b"; shareCtx.font = "600 26px 'Chakra Petch', sans-serif";
+        shareCtx.textAlign = "center"; shareCtx.fillText("SPEED / DISTANCE TRACE (0–1000 M)", gx + gw / 2, gy + gh / 2);
+        shareCtx.textAlign = "left";
+      }
+
+      shareCtx.fillStyle = "#64748b"; shareCtx.font = "700 22px Orbitron, sans-serif";
+      shareCtx.fillText(unclean ? "OishiX • GPS ไม่สมบูรณ์" : "OishiX RACING TELEMETRY", 68, h - 62);
+      if (testData && !item) { shareCtx.save(); shareCtx.fillStyle = "#facc15"; shareCtx.font = "700 36px 'Chakra Petch', sans-serif"; shareCtx.fillText("ข้อมูลทดสอบ • ไม่ใช่ผลวิ่งจริง", 68, h - 100); shareCtx.restore(); }
+      shareCtx.textAlign = "right"; shareCtx.fillText(`CAP ${MAX_SPEED} • REDLINE ${redlineSpeed} KM/H`, w - 68, h - 62);
+      shareCtx.textAlign = "left";
+    }
+
+    function downloadCardImage() {
+      const a = document.createElement("a");
+      a.href = shareCanvas.toDataURL("image/png");
+      a.download = "oshix-run-card.png";
+      a.click();
+      document.getElementById("statusText").textContent = "บันทึกรูปการ์ด OishiX แล้ว";
+    }
+
+    async function shareCardImage() {
+      try {
+        const blob = await new Promise((res) => shareCanvas.toBlob(res, "image/png"));
+        if (!blob) return downloadCardImage();
+        const file = new File([blob], "oshix-run-card.png", { type: "image/png" });
+        if (navigator.canShare && navigator.canShare({ files: [file] })) {
+          await navigator.share({ title: "OishiX GPS Run Card", text: formatSummaryText(), files: [file] });
+        } else {
+          downloadCardImage();
+        }
+      } catch (_) {
+        downloadCardImage();
+      }
+    }
+
+    function syncUI() {
+      document.getElementById("maxValue").textContent = String(Math.min(MAX_SPEED, Math.round(maxSpeed)));
+      document.getElementById("gForceValue").textContent = `${gForce >= 0 ? "+" : ""}${gForce.toFixed(2)}`;
+      document.getElementById("distTotal").textContent = totalKm.toFixed(2);
+      document.getElementById("liveDistLabel").textContent = `${Math.round(Math.min(runDistM, 1000))} / 1000 ม.`;
+      document.getElementById("zhVal").textContent = peakG ? `${peakG.toFixed(2)}G` : "--";
+      const names = { idle: "ปิด", wait: "จอดนิ่ง", armed: "พร้อม", launch: "ออกตัว", running: "วิ่ง" };
+      document.getElementById("stateVal").textContent = names[engine.phase];
+      renderSplits(); drawSpeedDistChart();
+    }
+
+    function speedToAngle(s) { return (135 + (Math.min(Math.max(s, 0), MAX_SPEED) / MAX_SPEED) * 270) * (Math.PI / 180); }
+
+    function drawGauge(s) {
+      const accent = getComputedStyle(document.body).getPropertyValue("--accent").trim() || "#38bdf8";
+      const cx = 170, cy = 170, r = 152;
+      ctx.clearRect(0, 0, 340, 340);
+      ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); const face = ctx.createRadialGradient(cx, cy - 40, 20, cx, cy, r); face.addColorStop(0, "#1a2332"); face.addColorStop(1, "#06090d"); ctx.fillStyle = face; ctx.fill(); ctx.lineWidth = 3.5; ctx.strokeStyle = "#252d38"; ctx.stroke();
+      if (redlineSpeed < MAX_SPEED) {
+        ctx.beginPath(); ctx.arc(cx, cy, r - 13, speedToAngle(redlineSpeed), speedToAngle(MAX_SPEED));
+        ctx.strokeStyle = "rgba(239, 68, 68, 0.6)"; ctx.lineWidth = 7; ctx.stroke();
+      }
+      for (let v = 0; v <= MAX_SPEED; v += 20) {
+        const ang = speedToAngle(v), major = v % 60 === 0, outer = r - 7, inner = r - (major ? 23 : 14);
+        ctx.beginPath(); ctx.moveTo(cx + outer * Math.cos(ang), cy + outer * Math.sin(ang)); ctx.lineTo(cx + inner * Math.cos(ang), cy + inner * Math.sin(ang));
+        ctx.strokeStyle = v >= redlineSpeed ? "#ef4444" : major ? "#d4dce6" : "#3f4a57"; ctx.lineWidth = major ? 2.1 : 1.15; ctx.stroke();
+        if (v % 60 === 0) {
+          const tr = r - 42;
+          ctx.fillStyle = v >= redlineSpeed ? "#f87171" : "#94a3b8"; ctx.font = "600 9.5px Orbitron"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+          ctx.fillText(String(v), cx + tr * Math.cos(ang), cy + tr * Math.sin(ang));
+        }
+      }
+      const ang = speedToAngle(s), needleColor = s >= redlineSpeed ? "#ef4444" : accent;
+      if (s > 0.5) { ctx.beginPath(); ctx.arc(cx, cy, r - 3, speedToAngle(0), ang); ctx.strokeStyle = needleColor; ctx.lineWidth = 6; ctx.lineCap = "round"; ctx.shadowColor = needleColor; ctx.shadowBlur = 14; ctx.stroke(); ctx.shadowBlur = 0; ctx.lineCap = "butt"; }
+      ctx.beginPath(); ctx.moveTo(cx + (r - 66) * Math.cos(ang), cy + (r - 66) * Math.sin(ang)); ctx.lineTo(cx + (r - 26) * Math.cos(ang), cy + (r - 26) * Math.sin(ang));
+      ctx.strokeStyle = needleColor; ctx.lineWidth = 5.5; ctx.lineCap = "round"; ctx.globalAlpha = 0.25; ctx.stroke(); ctx.globalAlpha = 1;
+      ctx.beginPath(); ctx.moveTo(cx + (r - 66) * Math.cos(ang), cy + (r - 66) * Math.sin(ang)); ctx.lineTo(cx + (r - 26) * Math.cos(ang), cy + (r - 26) * Math.sin(ang));
+      ctx.strokeStyle = needleColor; ctx.lineWidth = 3.1; ctx.lineCap = "round"; ctx.stroke();
+    }
+
+    let bigHtml = "";
+    async function openBig() {
+      document.getElementById("big").classList.add("open");
+      acquireWakeLock();
+      try { await document.documentElement.requestFullscreen?.(); } catch (_) {}
+    }
+    async function closeBig() {
+      document.getElementById("big").classList.remove("open");
+      if (!isTracking) releaseWakeLock();
+      try { if (document.fullscreenElement) await document.exitFullscreen(); } catch (_) {}
+    }
+    function renderBig() {
+      const el = document.getElementById("big");
+      if (!el.classList.contains("open")) return;
+      const run = engine.run, phase = engine.phase;
+      const names = { idle: "กด เริ่มจับ GPS ก่อน", wait: "จอดนิ่ง…", armed: "พร้อมออกตัว", launch: "ออกตัว", running: "กำลังจับเวลา" };
+      el.classList.toggle("armed", phase === "armed");
+      el.classList.toggle("running", phase === "running");
+      el.classList.toggle("redline", needleSpeed >= redlineSpeed && needleSpeed > 0);
+      document.getElementById("bigState").textContent = names[phase];
+      document.getElementById("bigGps").textContent = document.getElementById("gpsPill").textContent;
+      document.getElementById("bigSpeed").textContent = String(Math.round(needleSpeed));
+      let sec = 0;
+      if (run && engine.prev) sec = engine.prev.t - run.t0 + Math.min(1.5, (performance.now() - lastFixAt) / 1000);
+      else sec = Math.max(0, ...MARKS.map((m) => splits[m]?.timeSec || 0), speedTimes.z100?.timeSec || 0);
+      document.getElementById("bigTime").textContent = `${sec.toFixed(run ? 1 : 2)}s`;
+      const cell = (label, r) => `<div>${label}<b>${r ? r.timeSec.toFixed(2) + (r.clean === false ? "*" : "") : "--.--"}</b></div>`;
+      const html = cell("0-100", speedTimes.z100) + MARKS.map((m) => cell(`${m} ม.`, splits[m])).join("");
+      if (html !== bigHtml) { bigHtml = html; document.getElementById("bigSplits").innerHTML = html; }
+    }
+
+    function updateClock() {
+      const now = new Date();
+      document.getElementById("clock").textContent = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
+    }
+
+    function loop() {
+      needleSpeed += (targetSpeed - needleSpeed) * 0.18;
+      if (Math.abs(targetSpeed - needleSpeed) < 0.08) needleSpeed = targetSpeed;
+      document.getElementById("speedValue").textContent = String(Math.round(needleSpeed));
+      document.getElementById("dialWrap").classList.toggle("shift-warn", needleSpeed >= redlineSpeed && needleSpeed > 0);
+      drawGauge(needleSpeed);
+      renderBig();
+      requestAnimationFrame(loop);
+    }
+
+    function hideSplash() {
+      const el = document.getElementById("splash");
+      if (!el) return;
+      el.classList.add("done");
+      setTimeout(() => el.remove(), 500);
+    }
+    setTimeout(hideSplash, 1900);
+    document.getElementById("splash").addEventListener("click", hideSplash);
+
+    const BRAKE_KEY = "oishix_brake_v1", VOICE_KEY = "oishix_voice_v1";
+    let brakeBest = {}, lastBrake = null, voiceOn = false;
+
+    function speak(text) {
+      if (!voiceOn || !window.speechSynthesis) return;
+      try { const u = new SpeechSynthesisUtterance(text); u.lang = "th-TH"; u.rate = 1.1; speechSynthesis.speak(u); } catch (_) {}
+    }
+    function toggleVoice() {
+      if (!window.speechSynthesis) { setStatus("อุปกรณ์นี้ไม่รองรับเสียงพูด"); return; }
+      voiceOn = !voiceOn; saveJson(VOICE_KEY, voiceOn); showVoice();
+      if (voiceOn) speak("เปิดเสียงพูดแล้ว"); else speechSynthesis.cancel();
+    }
+    function showVoice() {
+      const b = document.getElementById("btnVoice");
+      b.textContent = voiceOn ? "เสียงพูด: เปิด" : "เสียงพูด: ปิด"; b.classList.toggle("active", voiceOn);
+    }
+
+    function onBrake(r) {
+      const spec = currentSpec();
+      lastBrake = r;
+      if (!simTimer && r.clean && (!Object.prototype.hasOwnProperty.call(brakeBest, spec) || r.dist < brakeBest[spec])) { brakeBest[spec] = r.dist; saveJson(BRAKE_KEY, brakeBest); }
+      speak(`เบรก ${Math.round(r.dist)} เมตร`);
+      renderBrake();
+    }
+    function renderBrake() {
+      const spec = currentSpec(), b = Object.prototype.hasOwnProperty.call(brakeBest, spec) ? brakeBest[spec] : null;
+      document.getElementById("brakeLine").textContent = "เบรก 100-0: "
+        + (lastBrake ? `${lastBrake.dist.toFixed(1)} ม. / ${lastBrake.timeSec.toFixed(2)}s${lastBrake.clean ? "" : " *"}` : "--")
+        + ` • Best: ${b ? b.toFixed(1) + " ม." : "--"}`;
+    }
+
+    function renderSpecList() {
+      const names = new Set([...Object.keys(best), ...runLogs.map((r) => r.spec)]);
+      document.getElementById("specList").innerHTML = [...names].map((n) => `<option value="${escapeHtml(n)}"></option>`).join("");
+    }
+
+    function backupData() {
+      const data = { app: "oishix-gps", version: 1, best, logs: runLogs, tests: testLogs, brake: brakeBest };
+      const url = URL.createObjectURL(new Blob([JSON.stringify(data)], { type: "application/json" }));
+      const a = document.createElement("a");
+      a.href = url; a.download = "oishix-backup.json"; a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      setStatus("สำรองข้อมูลแล้ว");
+    }
+    // restore merges: nothing already on this device is removed, except history beyond 30 runs
+    async function restoreData(input) {
+      const file = input.files && input.files[0];
+      input.value = "";
+      if (!file) return;
+      try {
+        if (file.size > 5e6) throw new Error("size");
+        const data = JSON.parse(await file.text());
+        if (!data || data.app !== "oishix-gps") throw new Error("type");
+        const incoming = cleanBest(data.best);
+        for (const spec of Object.keys(incoming)) {
+          const b = { ...bestFor(spec) };
+          for (const [k, r] of Object.entries(incoming[spec])) if (!b[k] || r.timeSec < b[k].timeSec) b[k] = r;
+          best[spec] = b;
+        }
+        const have = new Set(runLogs.map((r) => r.id));
+        runLogs = runLogs.concat(cleanLogs(data.logs).filter((r) => !have.has(r.id))).slice(0, 30);
+        const seen = new Set(testLogs.map((r) => JSON.stringify(r)));
+        testLogs = testLogs.concat(cleanTests(data.tests).filter((r) => !seen.has(JSON.stringify(r)))).slice(0, 20);
+        for (const [k, v] of Object.entries(cleanBrake(data.brake))) if (!Object.prototype.hasOwnProperty.call(brakeBest, k) || v < brakeBest[k]) brakeBest[k] = v;
+        saveJson(BEST_KEY, best); saveJson(LOG_KEY, runLogs); saveJson(TEST_KEY, testLogs); saveJson(BRAKE_KEY, brakeBest);
+        compareId = null; compareTrace = [];
+        renderSplits(); renderLogs(); renderTests(); renderDeltaBanner(); renderBrake(); renderSpecList(); drawSpeedDistChart();
+        setStatus("กู้คืนข้อมูลแล้ว");
+      } catch (_) { setStatus("กู้คืนไม่ได้: ไฟล์สำรองไม่ถูกต้อง"); }
+    }
+
+    function loadData() {
+      best = cleanBest(loadJson(BEST_KEY, {}));
+      runLogs = cleanLogs(loadJson(LOG_KEY, []));
+      testLogs = cleanTests(loadJson(TEST_KEY, []));
+      brakeBest = cleanBrake(loadJson(BRAKE_KEY, {}));
+      voiceOn = loadJson(VOICE_KEY, false) === true;
+      // data saved under the earlier spelling of the default name
+      if (best.OshiX) {
+        const b = { ...bestFor("OishiX") };
+        for (const [k, r] of Object.entries(best.OshiX)) if (!b[k] || r.timeSec < b[k].timeSec) b[k] = r;
+        best.OishiX = b; delete best.OshiX; saveJson(BEST_KEY, best);
+      }
+      runLogs.forEach((r) => { if (r.spec === "OshiX") r.spec = "OishiX"; });
+    }
+
+    const NOTICE_KEY = "oshix_notice_v1";
+    function showNotice() { document.getElementById("notice").classList.add("open"); }
+    function acceptNotice() { document.getElementById("notice").classList.remove("open"); try { localStorage.setItem(NOTICE_KEY, "1"); } catch (_) {} }
+    try { if (!localStorage.getItem(NOTICE_KEY)) showNotice(); } catch (_) { showNotice(); }
+
+    let installPrompt = null;
+    window.addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); installPrompt = e; });
+    async function installApp() {
+      if (installPrompt) { installPrompt.prompt(); await installPrompt.userChoice; installPrompt = null; return; }
+      alert("iPhone: เปิดด้วย Safari > ปุ่มแชร์ > เพิ่มไปยังหน้าจอโฮม\nAndroid: เมนู ⋮ ของ Chrome > ติดตั้งแอป หรือ เพิ่มลงในหน้าจอหลัก");
+    }
+    if (window.matchMedia("(display-mode: standalone)").matches || navigator.standalone) document.getElementById("btnInstall").style.display = "none";
+    if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
+
+    window.addEventListener("resize", resizeChartCanvas);
+    loadData(); loadTune(); syncTuneControls(true); showVoice(); renderBrake(); renderSpecList(); updateClock(); setInterval(updateClock, 15000);
+    renderTests(); renderLogs(); renderDeltaBanner(); resizeChartCanvas(); syncUI(); requestAnimationFrame(loop);
+  </script>
+</body>
+</html>
